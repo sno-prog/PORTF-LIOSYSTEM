@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SYSTEM-X</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    /* RESET */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Roboto Mono', monospace;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* MATRIX CHUVA */
+    #matrix-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.15;
+    }
+
+    /* TELA INICIAL */
+    #splash-screen {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100vh;
+      background: rgba(0,0,0,0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: all 1s ease;
+    }
+
+    #splash-screen.fade-out {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .glitch {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 4.5rem;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      animation: glitch 2s infinite;
+      text-shadow: 0 0 10px #fff;
+    }
+
+    .glitch::before,
+    .glitch::after {
+      content: 'SYSTEM-X';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      color: #fff;
+      background: #000;
+      overflow: hidden;
+      clip: rect(0, 900px, 0, 0);
+    }
+
+    .glitch::before {
+      left: 2px;
+      text-shadow: -2px 0 #fff;
+      animation: glitch-1 2s infinite linear alternate-reverse;
+    }
+
+    .glitch::after {
+      left: -2px;
+      text-shadow: 2px 0 #fff;
+      animation: glitch-2 2s infinite linear alternate-reverse;
+    }
+
+    .subtitle {
+      margin: 20px 0;
+      font-size: 1.3rem;
+      color: #aaa;
+    }
+
+    .enter-button {
+      margin-top: 30px;
+      padding: 14px 40px;
+      font-size: 1.2rem;
+      background: transparent;
+      color: #fff;
+      border: 2px solid #fff;
+      cursor: pointer;
+      transition: 0.3s;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .enter-button:hover {
+      background: #fff;
+      color: #000;
+      transform: scale(1.05);
+    }
+
+    /* CONTEÚDO PRINCIPAL */
+    #main-content {
+      display: none;
+      padding: 20px;
+    }
+
+    #main-content.active {
+      display: block;
+    }
+
+    header {
+      padding: 20px 40px;
+      background: #111;
+      border-bottom: 1px solid #333;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 30px;
+    }
+
+    nav a {
+      color: #ccc;
+      text-decoration: none;
+      transition: 0.3s;
+    }
+
+    nav a:hover {
+      color: #fff;
+    }
+
+    .section {
+      padding: 80px 40px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.5rem;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 40px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #444;
+    }
+
+    .event {
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .event::before {
+      content: '';
+      position: absolute;
+      left: -22px;
+      top: 8px;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border: 3px solid #000;
+      border-radius: 50%;
+    }
+
+    .year {
+      font-weight: bold;
+      color: #fff;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .desc {
+      color: #ccc;
+      line-height: 1.6;
+    }
+
+    /* Grid Projetos */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #111;
+      padding: 25px;
+      border: 1px solid #333;
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      border-color: #fff;
+      transform: translateY(-5px);
+    }
+
+    .card h3 {
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    /* Habilidades */
+    .skill {
+      margin-bottom: 15px;
+      color: #ccc;
+    }
+
+    .bar {
+      display: block;
+      height: 8px;
+      background: #fff;
+      margin-top: 5px;
+      border-radius: 4px;
+      width: 0;
+      transition: width 1.5s ease;
+    }
+
+    /* Terminal */
+    .terminal {
+      background: #111;
+      padding: 20px;
+      border: 1px solid #333;
+      margin: 30px 0;
+      font-family: 'Courier New', monospace;
+      color: #fff;
+      white-space: pre;
+    }
+
+    /* Animações */
+    @keyframes glitch {
+      0%, 100% { clip: rect(31px, 9999px, 94px, 0); }
+      20% { clip: rect(13px, 9999px, 36px, 0); }
+      40% { clip: rect(74px, 9999px, 55px, 0); }
+      60% { clip: rect(21px, 9999px, 99px, 0); }
+      80% { clip: rect(44px, 9999px, 21px, 0); }
+    }
+
+    @keyframes glitch-1 {
+      0% { clip: rect(132px, 9999px, 101px, 0); }
+      100% { clip: rect(21px, 9999px, 99px, 0); }
+    }
+
+    @keyframes glitch-2 {
+      0% { clip: rect(21px, 9999px, 99px, 0); }
+      100% { clip: rect(132px, 9999px, 101px, 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MATRIX CANVAS -->
+  <canvas id="matrix-canvas"></canvas>
+
+  <!-- TELA INICIAL -->
+  <section id="splash-screen">
+    <div class="glitch" data-text="SYSTEM-X">SYSTEM-X</div>
+    <p class="subtitle">Conheça minha história</p>
+    <button id="enter-btn" class="enter-button">Entrar</button>
+  </section>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <section id="main-content">
+    <header>
+      <nav>
+        <div class="logo">SYSTEM-X</div>
+        <ul>
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#sobre">Sobre</a></li>
+          <li><a href="#projetos">Projetos</a></li>
+          <li><a href="#habilidades">Habilidades</a></li>
+          <li><a href="#contato">Contato</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <section id="inicio" class="section">
+      <div class="container">
+        <h2>Bem-vindo ao SYSTEM-X</h2>
+        <p>Desenvolvedor Full-Stack | Hacker Ético | Criador de Soluções</p>
+        <div class="terminal">
+$ whoami<br>
+<span style="color:#fff">SYSTEM-X: root@matrix:~#</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="sobre" class="section">
+      <div class="container">
+        <h2>Minha História</h2>
+        <div class="timeline">
+          <div class="event"><div class="year">2018</div><div class="desc">Primeiro "Hello World" em Python. Comecei a hackear o sistema.</div></div>
+          <div class="event"><div class="year">2020</div><div class="desc">Criei meu primeiro bot de automação no Discord com 10k+ usuários.</div></div>
+          <div class="event"><div class="year">2021</div><div class="desc">Venci o Hackathon Nacional com um sistema de segurança em tempo real.</div></div>
+          <div class="event"><div class="year">2022</div><div class="desc">Lançamento do <strong>SYSTEM-X Framework</strong> – toolkit open-source para pentest.</div></div>
+          <div class="event"><div class="year">2023</div><div class="desc">Certificação CEH + OSCP. Iniciei consultoria em cibersegurança.</div></div>
+          <div class="event"><div class="year">2024</div><div class="desc">Desenvolvi IA para detecção de phishing com 98% de precisão.</div></div>
+          <div class="event"><div class="year">2025</div><div class="desc">Atualmente: construindo o futuro da segurança digital.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="projetos" class="section">
+      <div class="container">
+        <h2>Projetos</h2>
+        <div class="grid">
+          <div class="card"><h3>PhishGuard AI</h3><p>IA que detecta e-mails maliciosos em tempo real.</p></div>
+          <div class="card"><h3>DarkTerminal</h3><p>Terminal interativo para automação de pentest.</p></div>
+          <div class="card"><h3>ZeroTrust OS</h3><p>Sistema operacional seguro para ambientes críticos.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="habilidades" class="section">
+      <div class="container">
+        <h2>Habilidades</h2>
+        <div class="skills">
+          <div class="skill">Python <span class="bar" style="width: 95%;"></span></div>
+          <div class="skill">JavaScript <span class="bar" style="width: 90%;"></span></div>
+          <div class="skill">Cibersegurança <span class="bar" style="width: 88%;"></span></div>
+          <div class="skill">DevOps <span class="bar" style="width: 85%;"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contato" class="section">
+      <div class="container">
+        <h2>Contato</h2>
+        <p>Email: systemx@proton.me</p>
+        <p>GitHub: github.com/system-x</p>
+        <p>LinkedIn: linkedin.com/in/system-x</p>
+      </div>
+    </section>
+  </section>
+
+  <script>
+    // MATRIX CHUVA DIGITAL
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%";
+    const fontSize = 16;
+    const columns = canvas.width / fontSize;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function draw() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff';
+      ctx.font = fontSize + 'px monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = matrix[Math.floor(Math.random() * matrix.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+
+    setInterval(draw, 35);
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // ANIMAÇÃO DE ENTRADA
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      const splash = document.getElementById('splash-screen');
+      const main = document.getElementById('main-content');
+      splash.classList.add('fade-out');
+      setTimeout(() => {
+        splash.style.display = 'none';
+        main.classList.add('active');
+        document.body.style.overflow = 'auto';
+      }, 1000);
+    });
+
+    // ANIMAÇÃO DAS BARRAS
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const bar = entry.target.querySelector('.bar');
+          if (bar) bar.style.width = bar.style.width;
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.skill').forEach(skill => observer.observe(skill));
+  </script>
+</body>
+</html>
